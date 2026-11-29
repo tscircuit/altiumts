@@ -12,12 +12,26 @@ export function getRequestedPadLayerOrdinal({
     requestedLayers?.length === 1
       ? normalizeLayerName(requestedLayers[0])
       : normalizeLayerName(record.layer)
-  if (requestedLayer === "BOTTOM" || requestedLayer === "BOTTOMSOLDER") {
+  if (
+    requestedLayer === "BOTTOM" ||
+    requestedLayer === "BOTTOMLAYER" ||
+    requestedLayer === "BOTTOMSOLDER" ||
+    requestedLayer === "BOTTOMPASTE" ||
+    requestedLayer === "BOTTOMPADMASTER"
+  ) {
     return 31
   }
-  if (requestedLayer === "TOP" || requestedLayer === "TOPSOLDER") return 0
+  if (
+    requestedLayer === "TOP" ||
+    requestedLayer === "TOPLAYER" ||
+    requestedLayer === "TOPSOLDER" ||
+    requestedLayer === "TOPPASTE" ||
+    requestedLayer === "TOPPADMASTER"
+  ) {
+    return 0
+  }
 
-  const innerLayerMatch = /^(?:MIDLAYER|MID|INTERNALPLANE)(\d+)$/u.exec(
+  const innerLayerMatch = /^(?:MIDLAYER|MID|INTERNALPLANE|PLANE)(\d+)$/u.exec(
     requestedLayer,
   )
   if (!innerLayerMatch?.[1]) return 0
