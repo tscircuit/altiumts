@@ -1,3 +1,7 @@
+import {
+  getSchematicCoordinate,
+  readSchematicInteger,
+} from "../measurement/schematic-coordinate"
 import type { AltiumSchSheetRecord } from "../records/altium-schematic-records"
 
 const ALTIUM_STANDARD_SHEET_SIZES: ReadonlyArray<readonly [number, number]> = [
@@ -25,20 +29,24 @@ const ALTIUM_STANDARD_SHEET_SIZES: ReadonlyArray<readonly [number, number]> = [
 export function getSchematicSheetSize(
   sheetRecord: AltiumSchSheetRecord | undefined,
 ): readonly [number, number] {
-  const customWidth = Number(sheetRecord?.getCaseInsensitive("CUSTOMX") ?? 1000)
-  const customHeight = Number(sheetRecord?.getCaseInsensitive("CUSTOMY") ?? 800)
-  const sheetStyleValue = sheetRecord?.getCaseInsensitive("SHEETSTYLE")
-  const useCustomSheet =
-    sheetRecord?.getCaseInsensitive("USECUSTOMSHEET") === "T"
+  const customWidth = sheetRecord
+    ? getSchematicCoordinate(sheetRecord, { key: "CUSTOMX", fallback: 1000 })
+    : 1000
+  const customHeight = sheetRecord
+    ? getSchematicCoordinate(sheetRecord, { key: "CUSTOMY", fallback: 800 })
+    : 800
+  const sheetStyleText = sheetRecord?.getCaseInsensitive("SHEETSTYLE")
+  const useCustomSheet = sheetRecord?.getBoolean("USECUSTOMSHEET") === true
 
-  if (useCustomSheet || sheetStyleValue === undefined) {
+  if (useCustomSheet || sheetStyleText === undefined) {
     return [Math.max(customWidth, 1), Math.max(customHeight, 1)]
   }
 
-  const standardSize = ALTIUM_STANDARD_SHEET_SIZES[Number(sheetStyleValue)]
+  const sheetStyleIndex = readSchematicInteger(sheetStyleText, -1)
+  const standardSize = ALTIUM_STANDARD_SHEET_SIZES[sheetStyleIndex]
   if (!standardSize) {
     throw new RangeError(
-      `Unsupported Altium schematic sheet style: ${JSON.stringify(sheetStyleValue)}`,
+      `Unsupported Altium schematic sheet style: ${JSON.stringify(sheetStyleText)}`,
     )
   }
 
