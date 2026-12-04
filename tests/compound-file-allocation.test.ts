@@ -6,8 +6,8 @@ import {
   serializeAltiumSchDocToBinary,
   writeAltiumCompoundFile,
 } from "../lib"
-import { binaryDocumentPcbSource } from "./fixtures/binary-document-creation"
 import { normalizeCompoundFileAllocation } from "../lib/serialization/normalize-compound-file-allocation"
+import { binaryDocumentPcbSource } from "./fixtures/binary-document-creation"
 import {
   FREESECT,
   readCompoundFileAllocation,
