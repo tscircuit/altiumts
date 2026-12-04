@@ -1,6 +1,18 @@
 import CFB from "cfb"
 import { AltiumBinaryWriter } from "../binary/altium-binary-io"
 
+const UINT32_BYTE_LENGTH = 4
+const HEADER_SECTOR_COUNT = 1
+const FREE_SECTOR_PADDING_BYTE = 0xff
+const SECTOR_SHIFT_OFFSET = 0x1e
+const MINI_SECTOR_SHIFT_OFFSET = 0x20
+const FAT_SECTOR_COUNT_OFFSET = 0x2c
+const FIRST_DIRECTORY_SECTOR_OFFSET = 0x30
+const FIRST_MINI_FAT_SECTOR_OFFSET = 0x3c
+const MINI_FAT_SECTOR_COUNT_OFFSET = 0x40
+const FIRST_DIFAT_ENTRY_OFFSET = 0x4c
+const DIRECTORY_ENTRY_STREAM_SIZE_OFFSET = 0x78
+
 export type AltiumCompoundFile = ReturnType<typeof CFB.utils.cfb_new>
 
 type AddAltiumCompoundStreamOptions = {
@@ -43,7 +55,9 @@ export function concatAltiumBinaryBytes(parts: Uint8Array[]): Uint8Array {
 }
 
 export function uint32AltiumBytes(integer: number): Uint8Array {
-  return new AltiumBinaryWriter(4, 4).uint32(integer).toUint8Array()
+  return new AltiumBinaryWriter(UINT32_BYTE_LENGTH, UINT32_BYTE_LENGTH)
+    .uint32(integer)
+    .toUint8Array()
 }
 
 export function addAltiumBinarySection({
@@ -72,28 +86,32 @@ export function writeAltiumCompoundFile(
   )
   const view = new DataView(output.buffer)
   const uint32 = (offset: number) => view.getUint32(offset, true)
-  const sectorSize = 2 ** view.getUint16(0x1e, true)
-  const miniSectorSize = 2 ** view.getUint16(0x20, true)
+  const sectorSize = 2 ** view.getUint16(SECTOR_SHIFT_OFFSET, true)
+  const miniSectorSize = 2 ** view.getUint16(MINI_SECTOR_SHIFT_OFFSET, true)
 
   // cfb writes each allocation table as a contiguous range of sectors.
-  const sectorCount = output.length / sectorSize - 1
-  const fatStart = (uint32(0x4c) + 1) * sectorSize
+  const sectorCount = output.length / sectorSize - HEADER_SECTOR_COUNT
+  const fatStart =
+    (uint32(FIRST_DIFAT_ENTRY_OFFSET) + HEADER_SECTOR_COUNT) * sectorSize
   output.fill(
-    0xff,
-    fatStart + sectorCount * 4,
-    fatStart + uint32(0x2c) * sectorSize,
+    FREE_SECTOR_PADDING_BYTE,
+    fatStart + sectorCount * UINT32_BYTE_LENGTH,
+    fatStart + uint32(FAT_SECTOR_COUNT_OFFSET) * sectorSize,
   )
 
-  const miniFatSectors = uint32(0x40)
+  const miniFatSectors = uint32(MINI_FAT_SECTOR_COUNT_OFFSET)
   if (miniFatSectors > 0) {
-    const miniFatStart = (uint32(0x3c) + 1) * sectorSize
-    const directoryStart = (uint32(0x30) + 1) * sectorSize
+    const miniFatStart =
+      (uint32(FIRST_MINI_FAT_SECTOR_OFFSET) + HEADER_SECTOR_COUNT) * sectorSize
+    const directoryStart =
+      (uint32(FIRST_DIRECTORY_SECTOR_OFFSET) + HEADER_SECTOR_COUNT) * sectorSize
     const miniSectorCount = Math.ceil(
-      uint32(directoryStart + 0x78) / miniSectorSize,
+      uint32(directoryStart + DIRECTORY_ENTRY_STREAM_SIZE_OFFSET) /
+        miniSectorSize,
     )
     output.fill(
-      0xff,
-      miniFatStart + miniSectorCount * 4,
+      FREE_SECTOR_PADDING_BYTE,
+      miniFatStart + miniSectorCount * UINT32_BYTE_LENGTH,
       miniFatStart + miniFatSectors * sectorSize,
     )
   }
