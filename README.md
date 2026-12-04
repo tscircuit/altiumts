@@ -83,6 +83,10 @@ const pcbBytes = serializeAltiumPcbDocToBinary(pcb)
 const schematicBytes = serializeAltiumSchDocToBinary(asciiSchematicSource)
 ```
 
+Both serializers mark unused FAT and MiniFAT entries as free. If you modify a
+compound container with `cfb`, finish with `writeAltiumCompoundFile(container)`
+from `altiumts` to preserve that allocation-table padding after the rewrite.
+
 The native PCB serializer preserves the source board contour coordinates and
 winding while encoding board, net, component, pad, track, via, and text
 streams. It throws `AltiumSerializationError` for record kinds, primitive

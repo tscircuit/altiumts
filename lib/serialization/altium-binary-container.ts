@@ -1,5 +1,6 @@
 import CFB from "cfb"
 import { AltiumBinaryWriter } from "../binary/altium-binary-io"
+import { normalizeCompoundFileAllocation } from "./normalize-compound-file-allocation"
 
 export type AltiumCompoundFile = ReturnType<typeof CFB.utils.cfb_new>
 
@@ -68,5 +69,5 @@ export function writeAltiumCompoundFile(
   compoundFile: AltiumCompoundFile,
 ): Uint8Array {
   const output = CFB.write(compoundFile, { type: "buffer", fileType: "cfb" })
-  return new Uint8Array(output)
+  return normalizeCompoundFileAllocation(new Uint8Array(output))
 }
