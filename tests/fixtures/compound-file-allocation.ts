@@ -1,4 +1,4 @@
-import CFB from "cfb"
+import { parseAltiumCompoundFile } from "../../lib"
 
 export const FREESECT = 0xffffffff
 
@@ -22,7 +22,7 @@ export function readCompoundFileAllocation(bytes: Uint8Array) {
   let difat = view.getUint32(0x44, true)
   for (let index = 0; index < view.getUint32(0x48, true); index++) {
     const entries = readSector(difat)
-    difat = entries.pop()!
+    difat = entries.pop() ?? FREESECT
     fatSectors.push(...entries.filter((id) => id < sectorCount))
   }
   if (fatSectors.length !== fatSectorCount) {
@@ -33,12 +33,11 @@ export function readCompoundFileAllocation(bytes: Uint8Array) {
   let miniFatSector = view.getUint32(0x3c, true)
   for (let index = 0; index < view.getUint32(0x40, true); index++) {
     miniFat.push(...readSector(miniFatSector))
-    miniFatSector = fat[miniFatSector]!
+    miniFatSector = fat[miniFatSector] ?? FREESECT
   }
-  // Read the root stream size through the independent CFB parser.
-  const root = CFB.read(bytes, { type: "buffer" }).FileIndex.find(
-    (entry) => entry.type === 5,
-  )!
-  const miniSectorCount = Math.ceil(root.size / 2 ** view.getUint16(0x20, true))
+  const root = parseAltiumCompoundFile(bytes).root
+  const miniSectorCount = Math.ceil(
+    root.metadata.size / 2 ** view.getUint16(0x20, true),
+  )
   return { sectorCount, miniSectorCount, fat, miniFat }
 }

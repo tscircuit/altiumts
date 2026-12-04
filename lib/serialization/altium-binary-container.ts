@@ -1,6 +1,5 @@
 import CFB from "cfb"
 import { AltiumBinaryWriter } from "../binary/altium-binary-io"
-import { normalizeCompoundFileAllocation } from "./normalize-compound-file-allocation"
 
 export type AltiumCompoundFile = ReturnType<typeof CFB.utils.cfb_new>
 
@@ -68,6 +67,35 @@ export function addAltiumBinarySection({
 export function writeAltiumCompoundFile(
   compoundFile: AltiumCompoundFile,
 ): Uint8Array {
-  const output = CFB.write(compoundFile, { type: "buffer", fileType: "cfb" })
-  return normalizeCompoundFileAllocation(new Uint8Array(output))
+  const output = new Uint8Array(
+    CFB.write(compoundFile, { type: "buffer", fileType: "cfb" }),
+  )
+  const view = new DataView(output.buffer)
+  const uint32 = (offset: number) => view.getUint32(offset, true)
+  const sectorSize = 2 ** view.getUint16(0x1e, true)
+  const miniSectorSize = 2 ** view.getUint16(0x20, true)
+
+  // cfb writes each allocation table as a contiguous range of sectors.
+  const sectorCount = output.length / sectorSize - 1
+  const fatStart = (uint32(0x4c) + 1) * sectorSize
+  output.fill(
+    0xff,
+    fatStart + sectorCount * 4,
+    fatStart + uint32(0x2c) * sectorSize,
+  )
+
+  const miniFatSectors = uint32(0x40)
+  if (miniFatSectors > 0) {
+    const miniFatStart = (uint32(0x3c) + 1) * sectorSize
+    const directoryStart = (uint32(0x30) + 1) * sectorSize
+    const miniSectorCount = Math.ceil(
+      uint32(directoryStart + 0x78) / miniSectorSize,
+    )
+    output.fill(
+      0xff,
+      miniFatStart + miniSectorCount * 4,
+      miniFatStart + miniFatSectors * sectorSize,
+    )
+  }
+  return output
 }
