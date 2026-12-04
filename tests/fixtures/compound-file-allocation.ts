@@ -30,8 +30,10 @@ export function readCompoundFileAllocation(bytes: Uint8Array) {
   }
   const fat = fatSectors.flatMap(readSector)
   const miniFat: number[] = []
+  const miniFatSectors: number[] = []
   let miniFatSector = view.getUint32(0x3c, true)
   for (let index = 0; index < view.getUint32(0x40, true); index++) {
+    miniFatSectors.push(miniFatSector)
     miniFat.push(...readSector(miniFatSector))
     miniFatSector = fat[miniFatSector] ?? FREESECT
   }
@@ -39,5 +41,12 @@ export function readCompoundFileAllocation(bytes: Uint8Array) {
   const miniSectorCount = Math.ceil(
     root.metadata.size / 2 ** view.getUint16(0x20, true),
   )
-  return { sectorCount, miniSectorCount, fat, miniFat }
+  return {
+    sectorCount,
+    miniSectorCount,
+    fat,
+    miniFat,
+    fatSectors,
+    miniFatSectors,
+  }
 }

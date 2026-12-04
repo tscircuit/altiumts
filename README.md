@@ -277,7 +277,8 @@ Fully contracted openings are omitted, while explicit mask primitives remain.
 - `parseAltiumCompoundFile(bytes, options?)` exposes a bounded, read-only
   OLE/CFB tree.
 - `writeAltiumCompoundFile(container)` serializes a `cfb` container after
-  editing its streams.
+  editing its streams. Before padding, it verifies the emitted FAT and MiniFAT
+  sector layout and throws `AltiumSerializationError` for non-contiguous tables.
 - `detectAltiumFile(bytes)` and `parseAltiumFile(bytes, options?)` provide
   extension-independent format detection and dispatch.
 - `parseAltiumAscii(source, options?)` parses any Altium ASCII record stream.

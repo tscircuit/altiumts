@@ -1,7 +1,8 @@
-import { expect, test } from "bun:test"
+import { expect, spyOn, test } from "bun:test"
 import { createHash } from "node:crypto"
 import CFB from "cfb"
 import {
+  AltiumSerializationError,
   serializeAltiumPcbDocToBinary,
   serializeAltiumSchDocToBinary,
   writeAltiumCompoundFile,
@@ -11,6 +12,7 @@ import {
   FREESECT,
   readCompoundFileAllocation,
 } from "./fixtures/compound-file-allocation"
+import { createFragmentedCompoundFile } from "./fixtures/fragmented-compound-file"
 
 const streams = (bytes: Uint8Array) => {
   const parsed = CFB.read(bytes, { type: "buffer" })
@@ -84,3 +86,50 @@ test("preserves streams and live allocations", () => {
     }
   }
 })
+
+for (const scenario of [
+  { table: "FAT" as const, extendedDifat: false },
+  { table: "FAT" as const, extendedDifat: true },
+  { table: "MiniFAT" as const, extendedDifat: false },
+]) {
+  test(`rejects non-contiguous ${scenario.table} sectors${scenario.extendedDifat ? " referenced through extended DIFAT" : ""}`, () => {
+    const { compound, original, bytes, tableSector, sectorSize } =
+      createFragmentedCompoundFile(scenario)
+    // Confirm valid fragmentation with unchanged streams, then independently
+    // inspect the allocation tables before testing the writer's assumptions.
+    expect(streams(bytes)).toEqual(streams(original))
+    const allocation = readCompoundFileAllocation(bytes)
+    const sectors =
+      scenario.table === "FAT"
+        ? allocation.fatSectors
+        : allocation.miniFatSectors
+    expect(sectors.at(-1)).not.toBe((sectors.at(-2) ?? 0) + 1)
+    const gap = bytes.slice(
+      (tableSector + 1) * sectorSize,
+      (tableSector + 2) * sectorSize,
+    )
+    expect(gap.every((byte) => byte === 0x5a)).toBe(true)
+    // Fragmented input is still supported: cfb rebuilds it into a contiguous
+    // output layout that the padding writer can handle normally.
+    const repacked = writeAltiumCompoundFile(
+      CFB.read(bytes, { type: "buffer" }),
+    )
+    expectFreePadding(repacked)
+    expect(streams(repacked)).toEqual(streams(original))
+    const before = bytes.slice()
+    // cfb currently emits contiguous tables. Substitute another valid output
+    // layout to guard against a future dependency change without mocking parsing.
+    const write = spyOn(CFB, "write").mockReturnValue(bytes)
+    try {
+      expect(() => writeAltiumCompoundFile(compound)).toThrow(
+        AltiumSerializationError,
+      )
+      expect(() => writeAltiumCompoundFile(compound)).toThrow(
+        `non-contiguous ${scenario.table}`,
+      )
+      expect(bytes).toEqual(before)
+    } finally {
+      write.mockRestore()
+    }
+  })
+}
