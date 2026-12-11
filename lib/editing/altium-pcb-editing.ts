@@ -178,7 +178,7 @@ export function applyAltiumPcbChangeSet(
   document: AltiumPcbDoc,
   changeSet: AltiumPcbChangeSet,
 ): AltiumPcbDoc {
-  for (const change of changeSet.changes) {
+  const resolvedChanges = changeSet.changes.map((change) => {
     const current = document.records.find(
       (record) => record.nodeId === change.nodeId,
     )
@@ -188,21 +188,41 @@ export function applyAltiumPcbChangeSet(
         `PCB change for ${change.nodeId} conflicts with the current document`,
       )
     }
-    if (change.after === undefined) {
-      if (current) document.removeRecord(current)
-      continue
-    }
-    const replacement = parseChangeRecord(change.after, change.nodeId)
-    if (!current) {
-      document.insertRecord(replacement, change.afterIndex)
-      continue
-    }
+    const replacement =
+      change.after === undefined
+        ? undefined
+        : parseChangeRecord(change.after, change.nodeId)
+    return { change, current, replacement }
+  })
+
+  for (const { current, replacement } of resolvedChanges) {
+    if (!current || !replacement) continue
     const lineIndex = document.lines.indexOf(current)
     replacement.setParent(document)
     document.lines.splice(lineIndex, 1, replacement)
     current.setParent(undefined)
     document.markDirty()
   }
+
+  for (const { current, replacement } of resolvedChanges) {
+    if (replacement === undefined && current) {
+      document.removeRecord(current)
+    }
+  }
+
+  const insertions = resolvedChanges
+    .filter((entry) => !entry.current && entry.replacement !== undefined)
+    .sort(
+      (left, right) =>
+        (left.change.afterIndex ?? document.lines.length) -
+        (right.change.afterIndex ?? document.lines.length),
+    )
+  for (const { change, replacement } of insertions) {
+    if (replacement) {
+      document.insertRecord(replacement, change.afterIndex)
+    }
+  }
+
   return document
 }
 
