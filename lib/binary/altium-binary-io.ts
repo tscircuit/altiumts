@@ -1,4 +1,5 @@
 import { AltiumTruncatedRecordError } from "../errors/altium-error"
+import { encodeWindows1252 } from "../parser/decode-altium-text"
 
 export interface AltiumPreservedEnum<T extends string> {
   known?: T
@@ -386,15 +387,5 @@ function encodeText(
   encoding: "utf-8" | "windows-1252",
 ): Uint8Array {
   if (encoding === "utf-8") return new TextEncoder().encode(value)
-  const bytes: number[] = []
-  for (const character of value) {
-    const codePoint = character.codePointAt(0)
-    if (codePoint === undefined || codePoint > 0xff) {
-      throw new RangeError(
-        "Windows-1252 writer currently accepts only single-byte code points",
-      )
-    }
-    bytes.push(codePoint)
-  }
-  return Uint8Array.from(bytes)
+  return encodeWindows1252(value)
 }

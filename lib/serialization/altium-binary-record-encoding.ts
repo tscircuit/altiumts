@@ -113,7 +113,8 @@ export function parseAltiumInternalUnits(
 
 export function parseAltiumIndex(indexText: string | undefined): number {
   if (indexText === undefined) return NO_INDEX
-  const parsedIndex = Number(indexText)
+  const trimmed = indexText.trim()
+  const parsedIndex = trimmed.length === 0 ? Number.NaN : Number(trimmed)
   if (
     !Number.isInteger(parsedIndex) ||
     parsedIndex < 0 ||
@@ -130,7 +131,8 @@ function parseAltiumBinaryRecordType(
   recordTypeText: string | undefined,
 ): number {
   if (recordTypeText === undefined) return 0
-  const recordType = Number(recordTypeText)
+  const trimmed = recordTypeText.trim()
+  const recordType = trimmed.length === 0 ? Number.NaN : Number(trimmed)
   if (!Number.isInteger(recordType) || recordType < 0 || recordType > 0xffff) {
     throw new AltiumSerializationError(
       `Invalid Altium binary record type: ${JSON.stringify(recordTypeText)}`,
@@ -143,7 +145,8 @@ export function parseAltiumFiniteNumber(
   numberText: string | undefined,
 ): number {
   if (numberText === undefined) return 0
-  const parsedNumber = Number(numberText)
+  const trimmed = numberText.trim()
+  const parsedNumber = trimmed.length === 0 ? Number.NaN : Number(trimmed)
   if (!Number.isFinite(parsedNumber)) {
     throw new AltiumSerializationError(
       `Invalid finite Altium number: ${JSON.stringify(numberText)}`,
@@ -173,7 +176,10 @@ export function toAltiumUtf16LeBytes(
 ): Uint8Array {
   const output = new Uint8Array(byteLength ?? (text.length + 1) * 2)
   const view = new DataView(output.buffer)
-  const maximumCodeUnitCount = Math.min(text.length, output.byteLength / 2)
+  const maximumCodeUnitCount = Math.min(
+    text.length,
+    Math.floor(output.byteLength / 2),
+  )
   for (let index = 0; index < maximumCodeUnitCount; index++) {
     view.setUint16(index * 2, text.charCodeAt(index), true)
   }

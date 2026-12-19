@@ -137,7 +137,10 @@ export async function* parseAltiumAsciiStream(
       sourceOffset += consumed
       lineNumber++
     }
-    if (buffer.length > maximumLineLength) {
+    const bufferedContentLength = buffer.endsWith("\r")
+      ? buffer.length - 1
+      : buffer.length
+    if (bufferedContentLength > maximumLineLength) {
       throw new AltiumSyntaxError(
         `Altium line ${lineNumber} exceeds the configured limit of ${maximumLineLength}`,
         {

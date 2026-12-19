@@ -212,6 +212,7 @@ function createContour(vertices: AltiumPcbContourVertex[]): AltiumPcbContour {
   return {
     bounds: getAltiumBounds(points),
     isExplicitlyClosed:
+      points.length >= 2 &&
       first !== undefined &&
       last !== undefined &&
       altiumPointsEqual(first, last, 0.0001),
@@ -297,7 +298,9 @@ function getFiniteNumber(
   fields: ReadonlyMap<string, string>,
   key: string,
 ): number | undefined {
-  const value = Number(fields.get(key.toUpperCase()))
+  const raw = fields.get(key.toUpperCase())?.trim()
+  if (!raw) return undefined
+  const value = Number(raw)
   return Number.isFinite(value) ? value : undefined
 }
 

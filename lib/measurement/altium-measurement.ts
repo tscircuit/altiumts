@@ -71,7 +71,10 @@ export class AltiumMeasurement {
 
   toMils(): number {
     if (this.normalizedUnit === undefined) return this.value
-    return this.value * (MILS_PER_UNIT[this.normalizedUnit] ?? 1)
+    const factor = Object.hasOwn(MILS_PER_UNIT, this.normalizedUnit)
+      ? MILS_PER_UNIT[this.normalizedUnit]
+      : undefined
+    return this.value * (factor ?? 1)
   }
 
   toMillimeters(): number {

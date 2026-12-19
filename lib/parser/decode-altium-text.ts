@@ -140,7 +140,9 @@ const WINDOWS_1252_ENCODINGS = new Map<string, number>([
   ["Ÿ", 0x9f],
 ])
 
-function encodeWindows1252(text: string): Uint8Array {
+const WINDOWS_1252_MAPPED_BYTES = new Set(WINDOWS_1252_ENCODINGS.values())
+
+export function encodeWindows1252(text: string): Uint8Array {
   const result: number[] = []
   for (const character of text) {
     const mapped = WINDOWS_1252_ENCODINGS.get(character)
@@ -149,7 +151,11 @@ function encodeWindows1252(text: string): Uint8Array {
       continue
     }
     const codePoint = character.codePointAt(0)
-    if (codePoint === undefined || codePoint > 0xff) {
+    if (
+      codePoint === undefined ||
+      codePoint > 0xff ||
+      WINDOWS_1252_MAPPED_BYTES.has(codePoint)
+    ) {
       throw new RangeError(
         `Character ${JSON.stringify(character)} cannot be encoded as Windows-1252`,
       )
