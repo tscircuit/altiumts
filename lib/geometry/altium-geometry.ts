@@ -29,9 +29,7 @@ export interface AltiumTransform {
 }
 
 export type AltiumContourWinding =
-  | "clockwise"
-  | "counterclockwise"
-  | "degenerate"
+  "clockwise" | "counterclockwise" | "degenerate"
 
 export function normalizeAltiumAngle(angle: number): number {
   if (!Number.isFinite(angle)) return angle
@@ -43,6 +41,12 @@ export function getCcwSweepDegrees(
   startAngleDegrees: number,
   endAngleDegrees: number,
 ): number {
+  if (
+    !Number.isFinite(startAngleDegrees) ||
+    !Number.isFinite(endAngleDegrees)
+  ) {
+    return Number.NaN
+  }
   return normalizeAltiumAngle(endAngleDegrees - startAngleDegrees) || 360
 }
 

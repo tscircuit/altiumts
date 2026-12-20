@@ -22,11 +22,23 @@ const ALTIUM_STANDARD_SHEET_SIZES: ReadonlyArray<readonly [number, number]> = [
   [4280, 3280],
 ]
 
+function parseFiniteNumber(raw: string | undefined, fallback: number): number {
+  if (raw === undefined || raw.trim().length === 0) return fallback
+  const parsed = Number(raw)
+  return Number.isFinite(parsed) ? parsed : fallback
+}
+
 export function getSchematicSheetSize(
   sheetRecord: AltiumSchSheetRecord | undefined,
 ): readonly [number, number] {
-  const customWidth = Number(sheetRecord?.getCaseInsensitive("CUSTOMX") ?? 1000)
-  const customHeight = Number(sheetRecord?.getCaseInsensitive("CUSTOMY") ?? 800)
+  const customWidth = parseFiniteNumber(
+    sheetRecord?.getCaseInsensitive("CUSTOMX"),
+    1000,
+  )
+  const customHeight = parseFiniteNumber(
+    sheetRecord?.getCaseInsensitive("CUSTOMY"),
+    800,
+  )
   const sheetStyleValue = sheetRecord?.getCaseInsensitive("SHEETSTYLE")
   const useCustomSheet =
     sheetRecord?.getCaseInsensitive("USECUSTOMSHEET") === "T"
@@ -35,15 +47,23 @@ export function getSchematicSheetSize(
     return [Math.max(customWidth, 1), Math.max(customHeight, 1)]
   }
 
-  const standardSize = ALTIUM_STANDARD_SHEET_SIZES[Number(sheetStyleValue)]
+  const trimmedStyle = sheetStyleValue.trim()
+  const sheetStyleIndex =
+    trimmedStyle.length > 0 ? Number(trimmedStyle) : Number.NaN
+  const standardSize = Number.isInteger(sheetStyleIndex)
+    ? ALTIUM_STANDARD_SHEET_SIZES[sheetStyleIndex]
+    : undefined
   if (!standardSize) {
     throw new RangeError(
       `Unsupported Altium schematic sheet style: ${JSON.stringify(sheetStyleValue)}`,
     )
   }
 
-  const isPortrait =
-    Number(sheetRecord?.getCaseInsensitive("WORKSPACEORIENTATION") ?? 0) !== 0
+  const orientation = parseFiniteNumber(
+    sheetRecord?.getCaseInsensitive("WORKSPACEORIENTATION"),
+    0,
+  )
+  const isPortrait = orientation !== 0
   return isPortrait
     ? [standardSize[1], standardSize[0]]
     : [standardSize[0], standardSize[1]]

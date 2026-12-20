@@ -44,9 +44,9 @@ export function addNamedParameterSection(
   parameters: Map<ProjectParameterName, string>,
   section: AltiumIniSection,
 ): void {
-  const parameterName = section.entries.find(
-    (entry) => entry.key.toUpperCase() === "NAME",
-  )?.value
+  const parameterName = section.entries
+    .find((entry) => entry.key.toUpperCase() === "NAME")
+    ?.value.trim()
   const parameterText = section.entries.find(
     (entry) => entry.key.toUpperCase() === "VALUE",
   )?.value

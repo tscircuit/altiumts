@@ -58,10 +58,16 @@ export function formatSvgNumber(value: number): string {
 
 /** One pixel at the requested output size, accounting for SVG's meet fit. */
 export function getSvgHairlineWidth(viewport: SvgViewport): number {
-  return Math.max(
-    viewport.width / viewport.outputWidth,
-    viewport.height / viewport.outputHeight,
-  )
+  const widthScale =
+    Number.isFinite(viewport.outputWidth) && viewport.outputWidth > 0
+      ? viewport.width / viewport.outputWidth
+      : 0
+  const heightScale =
+    Number.isFinite(viewport.outputHeight) && viewport.outputHeight > 0
+      ? viewport.height / viewport.outputHeight
+      : 0
+  const hairline = Math.max(widthScale, heightScale)
+  return Number.isFinite(hairline) && hairline > 0 ? hairline : 0
 }
 
 export function escapeXml(value: string): string {
@@ -86,6 +92,7 @@ export function pointsToClosedPath(
   points: SvgPoint[],
   viewport: SvgViewport,
 ): string {
+  if (points.length === 0) return ""
   return points
     .map((point, index) => {
       const command = index === 0 ? "M" : "L"
@@ -98,12 +105,20 @@ export function pointsToClosedPath(
 export function boundsFromPoints(points: SvgPoint[]): SvgBounds | undefined {
   if (points.length === 0) return undefined
 
-  return {
-    minX: Math.min(...points.map((point) => point.x)),
-    minY: Math.min(...points.map((point) => point.y)),
-    maxX: Math.max(...points.map((point) => point.x)),
-    maxY: Math.max(...points.map((point) => point.y)),
+  let minX = Number.POSITIVE_INFINITY
+  let minY = Number.POSITIVE_INFINITY
+  let maxX = Number.NEGATIVE_INFINITY
+  let maxY = Number.NEGATIVE_INFINITY
+
+  for (const point of points) {
+    if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) continue
+    if (point.x < minX) minX = point.x
+    if (point.y < minY) minY = point.y
+    if (point.x > maxX) maxX = point.x
+    if (point.y > maxY) maxY = point.y
   }
+
+  return Number.isFinite(minX) ? { minX, minY, maxX, maxY } : undefined
 }
 
 export function mergeBounds(
