@@ -29,7 +29,9 @@ export interface AltiumTransform {
 }
 
 export type AltiumContourWinding =
-  "clockwise" | "counterclockwise" | "degenerate"
+  | "clockwise"
+  | "counterclockwise"
+  | "degenerate"
 
 export function normalizeAltiumAngle(angle: number): number {
   if (!Number.isFinite(angle)) return angle
